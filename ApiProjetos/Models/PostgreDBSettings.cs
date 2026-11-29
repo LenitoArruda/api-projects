@@ -7,11 +7,29 @@ public class PostgreDBSettings : DbContext
 
     public DbSet<Project> Projects { get; set; }
     public DbSet<Skill> Skills { get; set; }
+    public DbSet<ProjectSkill> ProjectSkills { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Project>()
             .HasMany(p => p.Skills)
-            .WithMany(s => s.Projects);
+            .WithMany(s => s.Projects)
+            .UsingEntity<ProjectSkill>(
+                skill => skill
+                    .HasOne(ps => ps.Skill)
+                    .WithMany(s => s.ProjectSkills)
+                    .HasForeignKey(ps => ps.SkillId),
+                project => project
+                    .HasOne(ps => ps.Project)
+                    .WithMany()
+                    .HasForeignKey(ps => ps.ProjectId),
+                join =>
+                {
+                    join.ToTable("ProjectSkill");
+                    join.HasKey(ps => new { ps.ProjectId, ps.SkillId });
+                    join.Property(ps => ps.ProjectId).HasColumnName("ProjectsId");
+                    join.Property(ps => ps.SkillId).HasColumnName("SkillsId");
+                });
     }
 
 }

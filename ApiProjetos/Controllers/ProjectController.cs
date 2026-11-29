@@ -11,7 +11,8 @@ namespace ApiProjetos.Controllers
         private const string WriteRulesDescription =
             "startDate obrigatório e endDate opcional (null = em andamento), no formato AAAA-MM-DD com precisão de mês " +
             "(o dia é gravado como 01); nenhuma data pode ser posterior ao mês atual e endDate não pode ser anterior a startDate. " +
-            "aiUsage obrigatório: none, assisted ou generated (sem diferenciar maiúsculas; gravado em minúsculas).";
+            "aiUsage obrigatório: none, assisted ou generated (sem diferenciar maiúsculas; gravado em minúsculas). " +
+            "skillIds substitui as skills do projeto: o uso das skills mantidas é preservado e o das removidas é descartado.";
 
         private readonly ProjectService _projectService;
 
@@ -60,6 +61,23 @@ namespace ApiProjetos.Controllers
         {
             var result = await _projectService.Update(id, input);
             if (result.NotFound) return NotFound(new { message = "Projeto não encontrado para atualizar" });
+            if (!result.Succeeded) return BadRequest(new { message = result.ErrorMessage });
+            return Ok(new { success = true });
+        }
+
+        [HttpPut("{projectId}/skills/{skillId}/usage")]
+        [SwaggerOperation(
+            Summary = "PUT skill usage",
+            Description = "Gravar o papel de uma skill num projeto (usage em inglês, usageBr em português). " +
+                "Cada campo tem até 500 caracteres; vazio, null ou ausente apaga o uso daquele idioma. " +
+                "O projeto e a skill precisam estar vinculados (skillIds do projeto).")]
+        [SwaggerResponse(StatusCodes.Status200OK, "Uso gravado; corpo { \"success\": true }")]
+        [SwaggerResponse(StatusCodes.Status400BadRequest, "Texto acima do limite; corpo { \"message\": \"…\" } em português")]
+        [SwaggerResponse(StatusCodes.Status404NotFound, "Projeto, skill ou vínculo não encontrado")]
+        public async Task<IActionResult> UpdateSkillUsage(int projectId, int skillId, [FromBody] ProjectSkillUsageInputDto input)
+        {
+            var result = await _projectService.UpdateSkillUsage(projectId, skillId, input);
+            if (result.NotFound) return NotFound(new { message = "Vínculo entre projeto e skill não encontrado" });
             if (!result.Succeeded) return BadRequest(new { message = result.ErrorMessage });
             return Ok(new { success = true });
         }
