@@ -14,6 +14,9 @@ namespace ApiProjetos.Domains.Entities
         public string? UrlVideo { get; set; }
         public string? UrlWebsite { get; set; }
         public string? UrlGithub { get; set; }
+        public DateOnly? StartDate { get; set; }
+        public DateOnly? EndDate { get; set; }
+        public string AiUsage { get; set; } = "none";
         public ICollection<Skill>? Skills { get; set; }
 
     }

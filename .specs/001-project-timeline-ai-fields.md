@@ -1,6 +1,6 @@
 # Projetos — datas e nível de uso de IA — Spec
 
-> **Status:** approved
+> **Status:** done (pendente de QA local)
 > **Atualizado em:** 2026-11-29
 > **Autor:** Lenito Arruda
 > **Plano:** `.plans/001-project-timeline-ai-fields-plan.md`
