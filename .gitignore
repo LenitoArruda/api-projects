@@ -1,0 +1,12 @@
+# .NET
+bin/
+obj/
+.vs/
+*.user
+*.suo
+TestResults/
+
+# Configuração local com segredos (não versionar)
+**/appsettings.Development.json
+**/appsettings.Local.json
+.env
