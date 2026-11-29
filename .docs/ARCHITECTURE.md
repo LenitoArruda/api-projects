@@ -93,7 +93,7 @@ Iguais para `/skills` e `/projects`:
 | PUT | `/{recurso}/{id}` | `200` com `{ "success": true }` | `400`, `404` |
 | DELETE | `/{recurso}/{id}` | `200` com `{ "success": true }` | `404` |
 
-Erros `404` retornam `{ "message": "…" }`. O frontend consome apenas os dois `GET`.
+Erros `400` e `404` retornam `{ "message": "…" }` com mensagem em português; um `400` de validação não grava nada. O frontend consome apenas os dois `GET`.
 
 ### Modelos (JSON em camelCase)
 
@@ -118,9 +118,20 @@ Erros `404` retornam `{ "message": "…" }`. O frontend consome apenas os dois `
 | `description` / `descriptionBr` | string | Descrição completa (inglês / português) |
 | `shortDescription` / `shortDescriptionBr` | string | Descrição curta (inglês / português) |
 | `urlVideo`, `urlWebsite`, `urlGithub` | string | |
+| `startDate` | string `YYYY-MM-DD` ou `null` | Início do projeto, com precisão de mês (dia sempre `01`). `null` só em projetos antigos ainda não preenchidos |
+| `endDate` | string `YYYY-MM-DD` ou `null` | Fim do projeto, com precisão de mês (dia sempre `01`). `null` = em andamento |
+| `aiUsage` | string | `none` (sem IA), `assisted` (dono desenvolveu com IA apoiando) ou `generated` (gerado majoritariamente por IA, com direção e revisão do dono). Projetos antigos: `none` até o preenchimento |
 | `skills` | `Skill[]` | Habilidades do projeto |
 
-**Project** — escrita (`POST`/`PUT`): os mesmos campos, sem `id`, trocando `skills` por `skillIds: int[]`.
+**Project** — escrita (`POST`/`PUT`): os mesmos campos, sem `id`, trocando `skills` por `skillIds: int[]`. Regras de `startDate`, `endDate` e `aiUsage` (violação → `400` com `{ "message": "…" }`):
+
+| Campo | Regra |
+|---|---|
+| `startDate` | Obrigatório, formato `YYYY-MM-DD`; o dia é normalizado para `01`; não pode ser posterior ao mês atual (UTC) |
+| `endDate` | Opcional (`null` ou ausente = em andamento), formato `YYYY-MM-DD`; dia normalizado para `01`; não pode ser posterior ao mês atual nem anterior a `startDate` (mesmo mês é permitido) |
+| `aiUsage` | Obrigatório: `none`, `assisted` ou `generated`, sem diferenciar maiúsculas; gravado em minúsculas |
+
+A ordem da lista de `GET /projects` não depende dessas datas (o cliente ordena).
 
 Mudanças nesses modelos ou nas rotas são **breaking changes** para o `my-website` e devem ser entregues junto com a atualização dos tipos no frontend.
 
