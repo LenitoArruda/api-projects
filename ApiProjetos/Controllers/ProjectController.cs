@@ -8,6 +8,11 @@ namespace ApiProjetos.Controllers
     [Route("projects")]
     public class ProjectController : ControllerBase
     {
+        private const string WriteRulesDescription =
+            "startDate obrigatório e endDate opcional (null = em andamento), no formato AAAA-MM-DD com precisão de mês " +
+            "(o dia é gravado como 01); nenhuma data pode ser posterior ao mês atual e endDate não pode ser anterior a startDate. " +
+            "aiUsage obrigatório: none, assisted ou generated (sem diferenciar maiúsculas; gravado em minúsculas).";
+
         private readonly ProjectService _projectService;
 
         public ProjectController(ProjectService projectService)
@@ -16,7 +21,8 @@ namespace ApiProjetos.Controllers
         }
 
         [HttpGet]
-        [SwaggerOperation(Summary = "GET", Description = "Listar todos os projetos")]
+        [SwaggerOperation(Summary = "GET", Description = "Listar todos os projetos, com startDate, endDate e aiUsage")]
+        [SwaggerResponse(StatusCodes.Status200OK, "Lista de projetos", typeof(List<ProjectOutputDto>))]
         public async Task<IActionResult> GetAll()
         {
             var result = await _projectService.GetAll();
@@ -24,7 +30,9 @@ namespace ApiProjetos.Controllers
         }
 
         [HttpGet("{id}")]
-        [SwaggerOperation(Summary = "GET by ID", Description = "Obter projeto pelo ID")]
+        [SwaggerOperation(Summary = "GET by ID", Description = "Obter projeto pelo ID, com startDate, endDate e aiUsage")]
+        [SwaggerResponse(StatusCodes.Status200OK, "Projeto encontrado", typeof(ProjectOutputDto))]
+        [SwaggerResponse(StatusCodes.Status404NotFound, "Projeto não encontrado")]
         public async Task<IActionResult> GetById(int id)
         {
             var project = await _projectService.GetById(id);
@@ -33,19 +41,26 @@ namespace ApiProjetos.Controllers
         }
 
         [HttpPost]
-        [SwaggerOperation(Summary = "POST", Description = "Criar novo projeto")]
+        [SwaggerOperation(Summary = "POST", Description = "Criar novo projeto. " + WriteRulesDescription)]
+        [SwaggerResponse(StatusCodes.Status201Created, "Projeto criado; corpo { \"id\": n }")]
+        [SwaggerResponse(StatusCodes.Status400BadRequest, "Dados inválidos; corpo { \"message\": \"…\" } em português")]
         public async Task<IActionResult> Insert([FromBody] ProjectInputDto input)
         {
-            var id = await _projectService.Insert(input);
-            return CreatedAtAction(nameof(GetById), new { id }, new { id });
+            var result = await _projectService.Insert(input);
+            if (!result.Succeeded) return BadRequest(new { message = result.ErrorMessage });
+            return CreatedAtAction(nameof(GetById), new { id = result.Id }, new { id = result.Id });
         }
 
         [HttpPut("{id}")]
-        [SwaggerOperation(Summary = "PUT", Description = "Atualizar projeto existente")]
+        [SwaggerOperation(Summary = "PUT", Description = "Atualizar projeto existente. " + WriteRulesDescription)]
+        [SwaggerResponse(StatusCodes.Status200OK, "Projeto atualizado; corpo { \"success\": true }")]
+        [SwaggerResponse(StatusCodes.Status400BadRequest, "Dados inválidos; corpo { \"message\": \"…\" } em português")]
+        [SwaggerResponse(StatusCodes.Status404NotFound, "Projeto não encontrado")]
         public async Task<IActionResult> Update(int id, [FromBody] ProjectInputDto input)
         {
-            var success = await _projectService.Update(id, input);
-            if (!success) return NotFound(new { message = "Projeto não encontrado para atualizar" });
+            var result = await _projectService.Update(id, input);
+            if (result.NotFound) return NotFound(new { message = "Projeto não encontrado para atualizar" });
+            if (!result.Succeeded) return BadRequest(new { message = result.ErrorMessage });
             return Ok(new { success = true });
         }
 

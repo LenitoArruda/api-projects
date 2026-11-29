@@ -13,6 +13,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
     c.SwaggerDoc("v1", new OpenApiInfo { Title = "ApiProjetos", Version = "v1" });
+    c.EnableAnnotations();
 
     // X-Api-Key
     c.AddSecurityDefinition("X-Api-Key", new OpenApiSecurityScheme
@@ -52,6 +53,7 @@ builder.Services.AddSwaggerGen(c =>
     });
 });
 
+builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddScoped<SkillService>();
 builder.Services.AddScoped<ProjectService>();
 
@@ -87,3 +89,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program { }

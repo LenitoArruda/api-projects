@@ -1,8 +1,10 @@
 ﻿using ApiProjetos.Domains.Entities;
 using Microsoft.EntityFrameworkCore;
+using Swashbuckle.AspNetCore.Annotations;
 
 namespace ApiProjetos.Services.Projects
 {
+    [SwaggerSchema(Required = new[] { "startDate", "aiUsage" })]
     public class ProjectInputDto
     {
         public string? Name { get; set; }
@@ -13,6 +15,15 @@ namespace ApiProjetos.Services.Projects
         public string? UrlWebsite { get; set; }
         public string? UrlGithub { get; set; }
         public string? UrlVideo { get; set; }
+
+        [SwaggerSchema("Início do projeto (AAAA-MM-DD). Obrigatório; precisão de mês: o dia é gravado como 01. Não pode ser posterior ao mês atual.", Format = "date")]
+        public string? StartDate { get; set; }
+
+        [SwaggerSchema("Fim do projeto (AAAA-MM-DD). Opcional: null = em andamento. O dia é gravado como 01; não pode ser anterior a startDate nem posterior ao mês atual.", Format = "date")]
+        public string? EndDate { get; set; }
+
+        [SwaggerSchema("Uso de IA. Obrigatório: none, assisted ou generated (sem diferenciar maiúsculas; gravado em minúsculas).")]
+        public string? AiUsage { get; set; }
 
         public List<int>? SkillIds { get; set; }
 
