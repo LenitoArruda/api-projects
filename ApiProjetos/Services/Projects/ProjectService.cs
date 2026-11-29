@@ -7,6 +7,8 @@ namespace ApiProjetos.Services.Projects
 {
     public class ProjectService
     {
+        public const int MaxSkillUsageLength = 500;
+
         private const string DateFormat = "yyyy-MM-dd";
         private static readonly string[] AllowedAiUsages = { "none", "assisted", "generated" };
 
@@ -47,6 +49,26 @@ namespace ApiProjetos.Services.Projects
             _postgreDBSettings.Projects.Update(project);
             await _postgreDBSettings.SaveChangesAsync();
             return ProjectWriteResult.Success(project.Id);
+        }
+
+        public async Task<ProjectWriteResult> UpdateSkillUsage(int projectId, int skillId, ProjectSkillUsageInputDto input)
+        {
+            var usage = NormalizeUsage(input.Usage);
+            var usageBr = NormalizeUsage(input.UsageBr);
+
+            if (usage?.Length > MaxSkillUsageLength)
+                return ProjectWriteResult.Invalid($"O campo usage deve ter no máximo {MaxSkillUsageLength} caracteres.");
+
+            if (usageBr?.Length > MaxSkillUsageLength)
+                return ProjectWriteResult.Invalid($"O campo usageBr deve ter no máximo {MaxSkillUsageLength} caracteres.");
+
+            var link = await _postgreDBSettings.ProjectSkills.FindAsync(projectId, skillId);
+            if (link == null) return ProjectWriteResult.Missing();
+
+            link.Usage = usage;
+            link.UsageBr = usageBr;
+            await _postgreDBSettings.SaveChangesAsync();
+            return ProjectWriteResult.Success(projectId);
         }
 
         public async Task<ProjectOutputDto?> GetById(int id)
@@ -129,6 +151,12 @@ namespace ApiProjetos.Services.Projects
                 return "O campo aiUsage deve ser none, assisted ou generated.";
 
             return null;
+        }
+
+        private static string? NormalizeUsage(string? value)
+        {
+            var trimmed = value?.Trim();
+            return string.IsNullOrEmpty(trimmed) ? null : trimmed;
         }
 
         private static bool TryParseMonth(string value, out DateOnly month)
