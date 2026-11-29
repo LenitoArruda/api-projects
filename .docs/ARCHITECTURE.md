@@ -35,7 +35,7 @@ PostgreSQL hospedado no Supabase. Esquema versionado exclusivamente por migratio
 |---|---|
 | `Skills` | Habilidades |
 | `Projects` | Projetos |
-| `ProjectSkill` | Junção muitos-para-muitos entre projetos e habilidades (gerada pelo EF Core) |
+| `ProjectSkill` | Junção muitos-para-muitos entre projetos e habilidades (`ProjectsId`, `SkillsId`), mapeada pela entidade `ProjectSkill`; guarda o uso da skill no projeto (`Usage`, `UsageBr`) |
 
 ## Hospedagem
 
@@ -93,11 +93,19 @@ Iguais para `/skills` e `/projects`:
 | PUT | `/{recurso}/{id}` | `200` com `{ "success": true }` | `400`, `404` |
 | DELETE | `/{recurso}/{id}` | `200` com `{ "success": true }` | `404` |
 
-Erros `400` e `404` retornam `{ "message": "…" }` com mensagem em português; um `400` de validação não grava nada. O frontend consome apenas os dois `GET`.
+Rota adicional (escrita administrativa):
+
+| Método | Rota | Sucesso | Erros |
+|---|---|---|---|
+| PUT | `/projects/{projectId}/skills/{skillId}/usage` | `200` com `{ "success": true }` | `400` (texto acima do limite), `404` (projeto, skill ou vínculo inexistente) |
+
+Corpo: `{ "usage": "…", "usageBr": "…" }`. Cada campo tem até 500 caracteres (após remover espaços das pontas); vazio, `null` ou ausente grava `null` naquele idioma (apaga o uso). Os dois campos são gravados a cada chamada: para manter um idioma, reenvie o texto dele. O vínculo é criado ou removido apenas por `skillIds` em `POST`/`PUT /projects`.
+
+Erros `400` e `404` retornam `{ "message": "…" }` com mensagem em português; um `400` de validação não grava nada. O frontend consome apenas os `GET`.
 
 ### Modelos (JSON em camelCase)
 
-**Skill** — leitura e escrita:
+**Skill** — leitura (`GET /skills`, `GET /skills/{id}`) e escrita:
 
 | Campo | Tipo | Observação |
 |---|---|---|
@@ -108,6 +116,28 @@ Erros `400` e `404` retornam `{ "message": "…" }` com mensagem em português; 
 | `stars` | int | Nível |
 | `yearsExperience` | int | |
 | `urlImg` | string | |
+| `capabilities` | `string[]` | O que o dono sabe fazer com a skill, em inglês, na ordem cadastrada. Lista vazia (nunca `null`) quando não cadastrado |
+| `capabilitiesBr` | `string[]` | Idem, em português |
+| `projects` | `SkillProject[]` | Somente leitura. Projetos em que a skill foi aplicada, ordenados por `id`; lista vazia quando não há vínculos. Não inclui as skills de cada projeto |
+
+**SkillProject** — item de `projects` (somente leitura):
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| `id` | int | Id do projeto |
+| `name` | string | |
+| `shortDescription` / `shortDescriptionBr` | string | Descrição curta (inglês / português) |
+| `startDate` / `endDate` | string `YYYY-MM-DD` ou `null` | Mesmas regras de **Project** |
+| `aiUsage` | string | `none`, `assisted` ou `generated` |
+| `usage` / `usageBr` | string ou `null` | Papel da skill neste projeto (inglês / português); `null` quando não cadastrado |
+
+**Skill** — escrita (`POST`/`PUT`): os campos acima sem `id` e `projects`. Regras (violação → `400` com `{ "message": "…" }`, nada gravado):
+
+| Campo | Regra |
+|---|---|
+| `capabilities` / `capabilitiesBr` | Opcionais (ausente ou `null` = lista vazia; no `PUT`, substitui a lista gravada). Até 15 itens por idioma; cada item não vazio e com até 150 caracteres (espaços das pontas são removidos); a ordem é preservada |
+
+Dentro de **Project** (`skills`), a skill mantém o formato anterior (sem `capabilities`, `capabilitiesBr` e `projects`).
 
 **Project** — leitura:
 
@@ -123,7 +153,7 @@ Erros `400` e `404` retornam `{ "message": "…" }` com mensagem em português; 
 | `aiUsage` | string | `none` (sem IA), `assisted` (dono desenvolveu com IA apoiando) ou `generated` (gerado majoritariamente por IA, com direção e revisão do dono). Projetos antigos: `none` até o preenchimento |
 | `skills` | `Skill[]` | Habilidades do projeto |
 
-**Project** — escrita (`POST`/`PUT`): os mesmos campos, sem `id`, trocando `skills` por `skillIds: int[]`. Regras de `startDate`, `endDate` e `aiUsage` (violação → `400` com `{ "message": "…" }`):
+**Project** — escrita (`POST`/`PUT`): os mesmos campos, sem `id`, trocando `skills` por `skillIds: int[]`. No `PUT`, `skillIds` substitui as skills do projeto: as skills mantidas preservam o uso (`usage`/`usageBr`) e as removidas são desvinculadas (o uso delas é descartado); sem `skillIds`, as skills não mudam. Regras de `startDate`, `endDate` e `aiUsage` (violação → `400` com `{ "message": "…" }`):
 
 | Campo | Regra |
 |---|---|

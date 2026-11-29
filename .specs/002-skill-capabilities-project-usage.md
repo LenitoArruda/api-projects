@@ -1,6 +1,6 @@
 # Skills — capacidades e uso por projeto — Spec
 
-> **Status:** approved
+> **Status:** done (pendente de QA local)
 > **Atualizado em:** 2026-11-29
 > **Autor:** Lenito Arruda
 > **Plano:** `.plans/002-skill-capabilities-project-usage-plan.md`
