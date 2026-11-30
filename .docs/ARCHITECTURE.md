@@ -177,3 +177,9 @@ Mudanças nesses modelos ou nas rotas são **breaking changes** para o `my-websi
 Valores reais nunca vão para `appsettings*.json` versionados: use User Secrets em desenvolvimento (`dotnet user-secrets`) e variáveis de ambiente do projeto na Vercel em produção (`ConnectionStrings__DefaultConnection`, `ApiProjects__<api-key>`).
 
 CORS deve permitir apenas as origens do `my-website` (produção e desenvolvimento local).
+
+## Deploy (configurado)
+
+- `Dockerfile` na raiz: build multi-stage do .NET 8; o Kestrel escuta em `0.0.0.0:${PORT}` (padrão 8080).
+- Na Vercel: importar o repositório `api-projects` (preset *Container*, detectado pelo `Dockerfile`), definir `PORT=8080`, `ConnectionStrings__DefaultConnection` (pooler do Supabase, porta 6543, com `No Reset On Close=true`) e `ApiProjects__<api-key>`.
+- Antes do primeiro deploy: `dotnet ef database update` pela conexão direta (porta 5432) e `psql -f scripts/seed/002-skill-capabilities.sql`.
