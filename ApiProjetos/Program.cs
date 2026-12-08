@@ -1,3 +1,4 @@
+using ApiProjetos.Services.Experiences;
 using ApiProjetos.Services.Projects;
 using ApiProjetos.Services.Skills;
 using Microsoft.EntityFrameworkCore;
@@ -56,6 +57,7 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
 builder.Services.AddScoped<SkillService>();
 builder.Services.AddScoped<ProjectService>();
+builder.Services.AddScoped<ExperienceService>();
 
 builder.Services.AddDbContext<PostgreDBSettings>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));

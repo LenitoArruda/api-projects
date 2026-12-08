@@ -63,12 +63,13 @@ namespace ApiProjetos.Tests.Migrations
         }
 
         [Fact]
-        public void Snapshot_MatchesCurrentModel_AndNewMigrationIsLatest()
+        public void Snapshot_MatchesCurrentModel_AndMigrationIsRegisteredAfterPreviousOne()
         {
             using var context = CreateNpgsqlContext("Host=localhost;Database=model_check");
 
             Assert.False(context.Database.HasPendingModelChanges());
-            Assert.Equal(NewMigration, context.Database.GetMigrations().Last());
+            var migrations = context.Database.GetMigrations().ToList();
+            Assert.True(migrations.IndexOf(NewMigration) > migrations.IndexOf(PreviousMigration));
         }
 
         [Fact]

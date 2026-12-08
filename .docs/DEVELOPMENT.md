@@ -19,11 +19,12 @@ api-projects/                      # raiz do repositório (solução .NET ApiPro
 ├── .docs/
 ├── ApiProjetos/                   # projeto da API
 │   ├── Program.cs                 # DI, Swagger, CORS, middlewares, pipeline
-│   ├── Controllers/               # um controller por recurso: ProjectController, SkillController
+│   ├── Controllers/               # um controller por recurso: ProjectController, SkillController, ExperienceController
 │   ├── Services/
 │   │   ├── Projects/              # ProjectService, ProjectInputDto, ProjectOutputDto
-│   │   └── Skills/                # SkillService, SkillInputDto, SkillOutputDto
-│   ├── Domains/Entities/          # entidades EF Core: Project, Skill
+│   │   ├── Skills/                # SkillService, SkillInputDto, SkillOutputDto
+│   │   └── Experiences/           # ExperienceService, ExperienceInputDto, ExperienceOutputDto
+│   ├── Domains/Entities/          # entidades EF Core: Project, Skill, Experience (e as de junção/filhas)
 │   ├── Models/PostgreDBSettings.cs  # DbContext
 │   ├── Middlewares/               # HmacValidationMiddleware
 │   ├── Migrations/                # migrations do EF Core

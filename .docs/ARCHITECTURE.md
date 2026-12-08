@@ -36,6 +36,9 @@ PostgreSQL hospedado no Supabase. Esquema versionado exclusivamente por migratio
 | `Skills` | Habilidades |
 | `Projects` | Projetos |
 | `ProjectSkill` | Junção muitos-para-muitos entre projetos e habilidades (`ProjectsId`, `SkillsId`), mapeada pela entidade `ProjectSkill`; guarda o uso da skill no projeto (`Usage`, `UsageBr`) |
+| `Experiences` | Experiências profissionais (empresa, cargo, local, período; textos em inglês e português) |
+| `ExperienceActivities` | Atividades de cada experiência (`Description`, `DescriptionBr`, `Position`); excluídas junto com a experiência |
+| `ExperienceSkills` | Vínculo experiência–habilidade (`ExperienceId`, `SkillId`, `Position`); excluir a experiência ou a habilidade remove só o vínculo |
 
 ## Hospedagem
 
@@ -83,7 +86,7 @@ O frontend gera esses headers com as mesmas regras; qualquer mudança no algorit
 
 ### Endpoints
 
-Iguais para `/skills` e `/projects`:
+Iguais para `/skills`, `/projects` e `/experiences`:
 
 | Método | Rota | Sucesso | Erros |
 |---|---|---|---|
@@ -162,6 +165,32 @@ Dentro de **Project** (`skills`), a skill mantém o formato anterior (sem `capab
 | `aiUsage` | Obrigatório: `none`, `assisted` ou `generated`, sem diferenciar maiúsculas; gravado em minúsculas |
 
 A ordem da lista de `GET /projects` não depende dessas datas (o cliente ordena).
+
+**Experience** — leitura (`GET /experiences`, `GET /experiences/{id}`; lista vazia = `200` com `[]`):
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| `id` | int | Somente leitura; a lista vem ordenada por `id` (o cliente ordena por período) |
+| `company` / `companyBr` | string / string ou `null` | Empresa (inglês / português); `companyBr` `null` = o nome é o mesmo nos dois idiomas |
+| `role` / `roleBr` | string | Cargo (inglês / português) |
+| `location` / `locationBr` | string ou `null` | Local ou modalidade |
+| `startDate` | string `YYYY-MM-DD` | Início, com precisão de mês (dia sempre `01`) |
+| `endDate` | string `YYYY-MM-DD` ou `null` | Fim, com precisão de mês (dia sempre `01`); `null` = cargo atual |
+| `activities` | `{ description, descriptionBr }[]` | O que foi feito, na ordem cadastrada; lista vazia (nunca `null`). Sem identificador público |
+| `skills` | `Skill[]` | Mesmo formato de **Project** `skills` (sem `capabilities`, `capabilitiesBr` e `projects`), na ordem cadastrada; lista vazia (nunca `null`) |
+
+**Experience** — escrita (`POST`/`PUT`): os mesmos campos, sem `id`, trocando `skills` por `skillIds: int[]`. `POST` → `201` com `{ "id": n }` e header `Location`; `PUT` e `DELETE` → `200` com `{ "success": true }`. Regras (violação → `400` com `{ "message": "…" }`, nada gravado; `404` para id inexistente em `GET {id}`, `PUT` e `DELETE`):
+
+| Campo | Regra |
+|---|---|
+| `company`, `role`, `roleBr` | Obrigatórios, até 150 caracteres (espaços das pontas removidos) |
+| `companyBr`, `location`, `locationBr` | Opcionais, até 150; vazio grava `null` |
+| `startDate` | Obrigatório, `YYYY-MM-DD`; o dia é normalizado para `01`; não pode ser posterior ao mês atual (UTC) |
+| `endDate` | Opcional (`null` ou ausente = atual); dia normalizado para `01`; não posterior ao mês atual nem anterior a `startDate` (mesmo mês é permitido) |
+| `activities` | Até 15; cada item exige `description` e `descriptionBr` (até 500 caracteres, não vazios); a ordem enviada é preservada |
+| `skillIds` | A ordem enviada é preservada; ids repetidos valem uma vez; ids inexistentes são ignorados em silêncio (como em `/projects`) |
+
+No `PUT`, `activities` e `skillIds` ausentes ou `null` mantêm o que está gravado e `[]` remove tudo; os demais campos são substituídos (os obrigatórios continuam obrigatórios). No `POST`, ausentes = listas vazias. Períodos que se sobrepõem e vários cargos na mesma empresa são válidos. Excluir uma experiência remove suas atividades e vínculos; excluir uma skill remove só os vínculos dela.
 
 Mudanças nesses modelos ou nas rotas são **breaking changes** para o `my-website` e devem ser entregues junto com a atualização dos tipos no frontend.
 
