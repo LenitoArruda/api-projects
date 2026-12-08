@@ -22,6 +22,93 @@ namespace ApiProjetos.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("ApiProjetos.Domains.Entities.Experience", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Company")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("CompanyBr")
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly?>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Location")
+                        .HasColumnType("text");
+
+                    b.Property<string>("LocationBr")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RoleBr")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Experiences");
+                });
+
+            modelBuilder.Entity("ApiProjetos.Domains.Entities.ExperienceActivity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("DescriptionBr")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("ExperienceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExperienceId");
+
+                    b.ToTable("ExperienceActivities");
+                });
+
+            modelBuilder.Entity("ApiProjetos.Domains.Entities.ExperienceSkill", b =>
+                {
+                    b.Property<int>("ExperienceId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SkillId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ExperienceId", "SkillId");
+
+                    b.HasIndex("SkillId");
+
+                    b.ToTable("ExperienceSkills");
+                });
+
             modelBuilder.Entity("ApiProjetos.Domains.Entities.Project", b =>
                 {
                     b.Property<int>("Id")
@@ -89,7 +176,7 @@ namespace ApiProjetos.Migrations
 
                     b.HasIndex("SkillId");
 
-                    b.ToTable("ProjectSkill");
+                    b.ToTable("ProjectSkill", (string)null);
                 });
 
             modelBuilder.Entity("ApiProjetos.Domains.Entities.Skill", b =>
@@ -131,6 +218,36 @@ namespace ApiProjetos.Migrations
                     b.ToTable("Skills");
                 });
 
+            modelBuilder.Entity("ApiProjetos.Domains.Entities.ExperienceActivity", b =>
+                {
+                    b.HasOne("ApiProjetos.Domains.Entities.Experience", "Experience")
+                        .WithMany("Activities")
+                        .HasForeignKey("ExperienceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Experience");
+                });
+
+            modelBuilder.Entity("ApiProjetos.Domains.Entities.ExperienceSkill", b =>
+                {
+                    b.HasOne("ApiProjetos.Domains.Entities.Experience", "Experience")
+                        .WithMany("ExperienceSkills")
+                        .HasForeignKey("ExperienceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ApiProjetos.Domains.Entities.Skill", "Skill")
+                        .WithMany()
+                        .HasForeignKey("SkillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Experience");
+
+                    b.Navigation("Skill");
+                });
+
             modelBuilder.Entity("ApiProjetos.Domains.Entities.ProjectSkill", b =>
                 {
                     b.HasOne("ApiProjetos.Domains.Entities.Project", "Project")
@@ -148,6 +265,13 @@ namespace ApiProjetos.Migrations
                     b.Navigation("Project");
 
                     b.Navigation("Skill");
+                });
+
+            modelBuilder.Entity("ApiProjetos.Domains.Entities.Experience", b =>
+                {
+                    b.Navigation("Activities");
+
+                    b.Navigation("ExperienceSkills");
                 });
 
             modelBuilder.Entity("ApiProjetos.Domains.Entities.Skill", b =>

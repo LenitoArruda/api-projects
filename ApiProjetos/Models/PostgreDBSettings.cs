@@ -8,6 +8,9 @@ public class PostgreDBSettings : DbContext
     public DbSet<Project> Projects { get; set; }
     public DbSet<Skill> Skills { get; set; }
     public DbSet<ProjectSkill> ProjectSkills { get; set; }
+    public DbSet<Experience> Experiences { get; set; }
+    public DbSet<ExperienceActivity> ExperienceActivities { get; set; }
+    public DbSet<ExperienceSkill> ExperienceSkills { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -30,6 +33,28 @@ public class PostgreDBSettings : DbContext
                     join.Property(ps => ps.ProjectId).HasColumnName("ProjectsId");
                     join.Property(ps => ps.SkillId).HasColumnName("SkillsId");
                 });
+
+        modelBuilder.Entity<Experience>(experience =>
+        {
+            experience.HasMany(e => e.Activities)
+                .WithOne(a => a.Experience)
+                .HasForeignKey(a => a.ExperienceId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            experience.HasMany(e => e.ExperienceSkills)
+                .WithOne(es => es.Experience)
+                .HasForeignKey(es => es.ExperienceId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<ExperienceSkill>(link =>
+        {
+            link.HasKey(es => new { es.ExperienceId, es.SkillId });
+            link.HasOne(es => es.Skill)
+                .WithMany()
+                .HasForeignKey(es => es.SkillId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
     }
 
 }

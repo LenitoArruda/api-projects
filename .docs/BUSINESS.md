@@ -14,8 +14,9 @@ A SPA `my-website`, que exibe os dados em inglês (padrão) ou português, confo
 |---|---|---|
 | Skills (habilidades) | `/skills` | Nome, descrição bilíngue, nível em estrelas, anos de experiência, imagem |
 | Projects (projetos) | `/projects` | Nome, descrições bilíngues (completa e curta), vídeo, site, GitHub e habilidades usadas |
+| Experiences (experiência profissional) | `/experiences` | Empresa, cargo, local e período bilíngues, atividades ordenadas e habilidades usadas |
 
-Sobre mim e Contato existem apenas no frontend (textos de tradução e serviço de e-mail próprio); não fazem parte desta API.
+Contato e, em Sobre mim, a biografia, a formação, os certificados e os idiomas existem apenas no frontend (textos de tradução, conteúdo versionado e serviço de e-mail próprio); não fazem parte desta API. Da página Sobre mim, somente a **experiência profissional** vem daqui.
 
 ## Regras de negócio
 
@@ -24,3 +25,4 @@ Sobre mim e Contato existem apenas no frontend (textos de tradução e serviço 
 3. **Habilidade "General"**: registro especial em `Skills` que representa a visão agregada de todas as habilidades. O frontend a identifica pelo `name` igual a `general` (sem diferenciar maiúsculas) e a usa como seleção padrão. Não a remova nem a renomeie.
 4. **Seleção por id**: o frontend abre itens por `?skillId=` e `?projectId=`, portanto ids são estáveis e não devem ser reaproveitados.
 5. **Sem invenção**: a API não gera nem completa dados; retorna apenas o que está no banco.
+6. **Experiência ↔ habilidade**: relação muitos-para-muitos com ordem de exibição. Uma tecnologia só aparece numa experiência se já existir como habilidade; a API não cria habilidades a partir da experiência. Cargo e atividades têm sempre as duas versões de idioma; a empresa pode ter só o nome em inglês quando é igual nos dois idiomas (`companyBr` nulo).
