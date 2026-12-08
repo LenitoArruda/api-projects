@@ -38,8 +38,7 @@ namespace ApiProjetos.Services.Auth
             var originHash = Hash(origin);
             var windowStart = now - AttemptWindow;
 
-            var expired = await _context.LoginAttempts.Where(a => a.AttemptedAt <= windowStart).ToListAsync();
-            _context.LoginAttempts.RemoveRange(expired);
+            await PruneExpiredAttempts(windowStart);
 
             // Insere antes de contar: requisições concorrentes nunca furam o limite.
             var attempt = new LoginAttempt { OriginHash = originHash, AttemptedAt = now };
@@ -71,6 +70,28 @@ namespace ApiProjetos.Services.Auth
             var token = _tokens.Issue("admin");
             _logger.LogInformation("Login do administrador aceito (origem {Origin}).", originHash[..8]);
             return LoginResult.Success(token);
+        }
+
+        // Poda em transacao propria: outra instancia pode apagar as mesmas linhas ao mesmo tempo
+        // (DbUpdateConcurrencyException), o que nao pode derrubar o login nem a gravacao da tentativa.
+        private async Task PruneExpiredAttempts(DateTimeOffset windowStart)
+        {
+            var expired = await _context.LoginAttempts.Where(a => a.AttemptedAt <= windowStart).ToListAsync();
+            if (expired.Count == 0) return;
+
+            _context.LoginAttempts.RemoveRange(expired);
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                // Outra instancia ja apagou: e o estado desejado.
+            }
+            finally
+            {
+                _context.ChangeTracker.Clear();
+            }
         }
 
         private bool CredentialsMatch(LoginInputDto? input)

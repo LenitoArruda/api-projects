@@ -57,7 +57,7 @@ Observações da execução: testes de endpoint existentes passam a usar `Create
 ## 6. Passos de implementação
 
 - [x] 1. Plano e status `implementing` na spec.
-- [x] 2. Testes em vermelho (token, serviço, endpoints, migration).
+- [x] 2. Testes (token, serviço, endpoints, migration), escritos junto com o código (não red-first estrito); verificação por mutação: com o middleware desligado, 50 testes falham.
 - [x] 3. Entidade `LoginAttempt`, `DbSet`, migration.
 - [x] 4. `AdminTokenService` e `AuthService`.
 - [x] 5. `AuthController`, `AdminTokenMiddleware`, `Program.cs`.

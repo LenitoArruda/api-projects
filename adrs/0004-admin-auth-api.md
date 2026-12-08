@@ -31,5 +31,8 @@ A spec `042-admin-auth-api` (em `my-website/.specs/`, implementada aqui) fecha u
 
 - Positivas: escrita só com token de 1 hora; limite correto com várias instâncias e reinícios; sem pacote nem infraestrutura novos; rotas futuras nascem protegidas.
 - Negativas: um acesso ao banco (3 consultas pequenas) por login; o token não é revogável (vale até 1 hora); a senha fica em texto na configuração; o dono pode se bloquear por até 15 minutos; o limite depende de a API só ser alcançável pelo proxy da Vercel (se for exposta direto, `X-Forwarded-For` poderia ser forjado); IPs compartilhados (NAT) dividem a cota.
+- Verificar após o deploy: o limite assume que o valor mais à direita de `X-Forwarded-For` é o cliente. Se o container da Vercel acrescentar um salto interno, todos compartilhariam uma origem (limite global) e qualquer um bloquearia o dono por 15 minutos. Conferir com duas redes diferentes (ou pelo prefixo do hash da origem nos logs) que a origem varia.
+- A poda das tentativas expiradas roda em `SaveChanges` próprio e tolera `DbUpdateConcurrencyException` (outra instância apagou as mesmas linhas); a gravação da tentativa não depende dela.
+- Sem a tabela `LoginAttempts` (migration não aplicada) o login responde `500`, mas as escritas continuam protegidas.
 - Operação: definir `AdminAuth__Username`, `AdminAuth__Password` e `AdminAuth__TokenSigningKey` no servidor e rodar `dotnet ef database update` (cria `LoginAttempts`) antes de publicar. Trocar a chave invalida todos os tokens emitidos.
 - Fora desta decisão: CORS permissivo (spec própria), renovação e revogação de tokens, vários usuários.

@@ -236,4 +236,4 @@ CORS deve permitir apenas as origens do `my-website` (produção e desenvolvimen
 
 - `Dockerfile` na raiz: build multi-stage do .NET 8; o Kestrel escuta em `0.0.0.0:${PORT}` (padrão 8080).
 - Na Vercel: importar o repositório `api-projects` (preset *Container*, detectado pelo `Dockerfile`), definir `PORT=8080`, `ConnectionStrings__DefaultConnection` (pooler do Supabase, porta 6543, com `No Reset On Close=true`), `ApiProjects__<api-key>`, `AdminAuth__Username`, `AdminAuth__Password` e `AdminAuth__TokenSigningKey`.
-- Antes do primeiro deploy: `dotnet ef database update` pela conexão direta (porta 5432; cria `LoginAttempts`) e `psql -f scripts/seed/002-skill-capabilities.sql`.
+- Antes do primeiro deploy: `dotnet ef database update` pela conexão direta (porta 5432; cria `LoginAttempts`; alternativa: `scripts/manual/apply-20261208-login-attempts.sql`) e `psql -f scripts/seed/002-skill-capabilities.sql`.
