@@ -62,7 +62,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedSkills(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PostAsJsonAsync("/experiences", Body());
 
@@ -99,7 +99,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedSkills(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
             var id = await PostValid(client, Body(startDate: "2023-08-01", endDate: null));
 
             var json = await (await client.GetAsync($"/experiences/{id}")).Content.ReadFromJsonAsync<JsonElement>();
@@ -111,7 +111,7 @@ namespace ApiProjetos.Tests.Endpoints
         public async Task GetAll_WithoutExperiences_Returns200WithEmptyList()
         {
             using var factory = new ApiFactory();
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.GetAsync("/experiences");
 
@@ -126,7 +126,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedSkills(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
             var first = await PostValid(client);
             var second = await PostValid(client, Body(startDate: "2021-01-01"));
 
@@ -143,7 +143,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedSkills(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PostAsJsonAsync("/experiences", Body(startDate: "2030-01-01"));
 
@@ -158,7 +158,7 @@ namespace ApiProjetos.Tests.Endpoints
         public async Task Post_MissingRole_Returns400()
         {
             using var factory = new ApiFactory();
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PostAsJsonAsync("/experiences", Body(role: null));
 
@@ -170,7 +170,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedSkills(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
             var id = await PostValid(client);
 
             var replace = await client.PutAsJsonAsync($"/experiences/{id}", Body(
@@ -211,7 +211,7 @@ namespace ApiProjetos.Tests.Endpoints
         public async Task Put_InvalidBody_Returns400()
         {
             using var factory = new ApiFactory();
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PutAsJsonAsync("/experiences/1", Body(startDate: null));
 
@@ -222,7 +222,7 @@ namespace ApiProjetos.Tests.Endpoints
         public async Task UnknownId_ReturnsNotFoundForGetPutAndDelete_AndCreatesNothing()
         {
             using var factory = new ApiFactory();
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var get = await client.GetAsync("/experiences/42");
             var put = await client.PutAsJsonAsync("/experiences/42", Body());
@@ -241,7 +241,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedSkills(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
             var id = await PostValid(client);
 
             var response = await client.DeleteAsync($"/experiences/{id}");
@@ -257,7 +257,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedSkills(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
             await PostValid(client);
 
             var skill = (await (await client.GetAsync($"/skills/{ReactId}")).Content.ReadFromJsonAsync<JsonElement>());

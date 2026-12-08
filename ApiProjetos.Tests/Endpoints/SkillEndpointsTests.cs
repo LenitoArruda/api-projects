@@ -70,7 +70,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedReactWithTwoProjects(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.GetAsync($"/skills/{ReactId}");
 
@@ -114,7 +114,7 @@ namespace ApiProjetos.Tests.Endpoints
                 context.Skills.Add(new Skill { Name = "Git" });
                 return await context.SaveChangesAsync();
             });
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.GetAsync("/skills");
 
@@ -133,7 +133,7 @@ namespace ApiProjetos.Tests.Endpoints
         public async Task Post_SkillWithCapabilities_Returns201AndReadsThemBack()
         {
             using var factory = new ApiFactory();
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PostAsJsonAsync("/skills", SkillBody(new[] { "Build UIs" }, new[] { "Construir UIs" }));
 
@@ -152,7 +152,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedReactWithTwoProjects(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
             string[] capabilities = invalidCase switch
             {
                 "tooMany" => Enumerable.Range(1, 16).Select(i => $"Item {i}").ToArray(),
@@ -174,7 +174,7 @@ namespace ApiProjetos.Tests.Endpoints
         public async Task Put_UnknownSkill_Returns404()
         {
             using var factory = new ApiFactory();
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PutAsJsonAsync("/skills/999", SkillBody());
 
@@ -186,7 +186,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedReactWithTwoProjects(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PutAsJsonAsync(
                 $"/projects/{LegacyId}/skills/{ReactId}/usage", new { usage = "Rewrote the UI", usageBr = "Reescreveu a UI" });
@@ -204,7 +204,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedReactWithTwoProjects(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PutAsJsonAsync(
                 $"/projects/{PortfolioId}/skills/{ReactId}/usage", new { usage = new string('a', 501), usageBr = "Uso" });
@@ -222,7 +222,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedReactWithTwoProjects(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PutAsJsonAsync(
                 $"/projects/{projectId}/skills/{skillId}/usage", new { usage = "Usage", usageBr = "Uso" });
@@ -237,7 +237,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedReactWithTwoProjects(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PutAsJsonAsync(
                 $"/projects/{PortfolioId}/skills/{ReactId}/usage", new { usage = "", usageBr = "Construiu a UI" });
@@ -254,7 +254,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedReactWithTwoProjects(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PutAsJsonAsync($"/projects/{PortfolioId}", ProjectBody(ReactId));
 
@@ -271,7 +271,7 @@ namespace ApiProjetos.Tests.Endpoints
         {
             using var factory = new ApiFactory();
             await SeedReactWithTwoProjects(factory);
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var project = await client.GetFromJsonAsync<JsonElement>($"/projects/{PortfolioId}");
 

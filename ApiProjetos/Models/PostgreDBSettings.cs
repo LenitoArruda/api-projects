@@ -11,6 +11,7 @@ public class PostgreDBSettings : DbContext
     public DbSet<Experience> Experiences { get; set; }
     public DbSet<ExperienceActivity> ExperienceActivities { get; set; }
     public DbSet<ExperienceSkill> ExperienceSkills { get; set; }
+    public DbSet<LoginAttempt> LoginAttempts { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -46,6 +47,9 @@ public class PostgreDBSettings : DbContext
                 .HasForeignKey(es => es.ExperienceId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
+
+        modelBuilder.Entity<LoginAttempt>()
+            .HasIndex(a => new { a.OriginHash, a.AttemptedAt });
 
         modelBuilder.Entity<ExperienceSkill>(link =>
         {

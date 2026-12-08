@@ -1,6 +1,8 @@
+using ApiProjetos.Services.Auth;
 using ApiProjetos.Services.Experiences;
 using ApiProjetos.Services.Projects;
 using ApiProjetos.Services.Skills;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 
@@ -34,7 +36,17 @@ builder.Services.AddSwaggerGen(c =>
         Description = "Assinatura da requisição"
     });
 
-    // Aplica os dois headers globalmente
+    // Token do administrador (escritas)
+    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        In = ParameterLocation.Header,
+        Description = "Token de POST /auth/login (exigido em POST, PUT e DELETE, exceto o login)"
+    });
+
+    // Aplica os headers globalmente
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
     {
         {
@@ -50,11 +62,20 @@ builder.Services.AddSwaggerGen(c =>
                 Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "X-Api-Signature" }
             },
             new string[] {}
+        },
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+            },
+            new string[] {}
         }
     });
 });
 
 builder.Services.AddSingleton<TimeProvider>(TimeProvider.System);
+builder.Services.AddSingleton<AdminTokenService>();
+builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<SkillService>();
 builder.Services.AddScoped<ProjectService>();
 builder.Services.AddScoped<ExperienceService>();
@@ -72,7 +93,19 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Atras do proxy da Vercel, a origem do cliente (limite de login) vem do X-Forwarded-For.
+// ForwardLimit = 1 usa so o valor acrescentado pelo proxy mais proximo.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor;
+    options.ForwardLimit = 1;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {
@@ -83,6 +116,8 @@ if (app.Environment.IsDevelopment())
 app.UseCors();
 
 app.UseMiddleware<HmacValidationMiddleware>();
+
+app.UseMiddleware<AdminTokenMiddleware>();
 
 app.UseHttpsRedirection();
 

@@ -42,7 +42,7 @@ namespace ApiProjetos.Tests.Endpoints
                 await context.SaveChangesAsync();
                 return project.Id;
             });
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.GetAsync($"/projects/{id}");
 
@@ -63,7 +63,7 @@ namespace ApiProjetos.Tests.Endpoints
                 context.Projects.Add(new Project { Name = "Legacy" });
                 return await context.SaveChangesAsync();
             });
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.GetAsync("/projects");
 
@@ -80,7 +80,7 @@ namespace ApiProjetos.Tests.Endpoints
         public async Task Post_ValidProject_Returns201AndStoresNormalizedFields()
         {
             using var factory = new ApiFactory();
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PostAsJsonAsync("/projects", ProjectBody(aiUsage: "Generated"));
 
@@ -104,7 +104,7 @@ namespace ApiProjetos.Tests.Endpoints
             string? startDate, string? endDate, string? aiUsage)
         {
             using var factory = new ApiFactory();
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PostAsJsonAsync("/projects", ProjectBody(startDate, endDate, aiUsage));
 
@@ -119,7 +119,7 @@ namespace ApiProjetos.Tests.Endpoints
         public async Task Put_InvalidProject_Returns400AndKeepsStoredValues()
         {
             using var factory = new ApiFactory();
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
             var created = await client.PostAsJsonAsync("/projects", ProjectBody());
             var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
 
@@ -136,7 +136,7 @@ namespace ApiProjetos.Tests.Endpoints
         public async Task Put_ValidProject_Returns200AndStoresNormalizedFields()
         {
             using var factory = new ApiFactory();
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
             var created = await client.PostAsJsonAsync("/projects", ProjectBody());
             var id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
 
@@ -152,7 +152,7 @@ namespace ApiProjetos.Tests.Endpoints
         public async Task Put_UnknownProject_Returns404()
         {
             using var factory = new ApiFactory();
-            var client = factory.CreateSignedClient();
+            var client = factory.CreateAdminClient();
 
             var response = await client.PutAsJsonAsync("/projects/999", ProjectBody());
 

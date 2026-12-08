@@ -1,5 +1,6 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
+using ApiProjetos.Services.Auth;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -15,8 +16,21 @@ namespace ApiProjetos.Tests.Support
     {
         public const string ApiKey = "test-client";
         public const string ApiSecret = "test-secret";
+        public const string AdminUsername = "admin-test";
+        public const string AdminPassword = "admin-test-password";
+        public const string TokenSigningKey = "test-signing-key-with-at-least-32-chars!";
 
         private readonly string _databaseName = $"api-tests-{Guid.NewGuid()}";
+        private readonly bool _configureAdmin;
+
+        public ApiFactory() : this(true) { }
+
+        public ApiFactory(bool configureAdmin)
+        {
+            _configureAdmin = configureAdmin;
+        }
+
+        public ManualTimeProvider Time { get; } = new();
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
@@ -24,10 +38,17 @@ namespace ApiProjetos.Tests.Support
 
             builder.ConfigureAppConfiguration((_, configuration) =>
             {
-                configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                var settings = new Dictionary<string, string?>
                 {
                     [$"ApiProjects:{ApiKey}"] = ApiSecret
-                });
+                };
+                if (_configureAdmin)
+                {
+                    settings["AdminAuth:Username"] = AdminUsername;
+                    settings["AdminAuth:Password"] = AdminPassword;
+                    settings["AdminAuth:TokenSigningKey"] = TokenSigningKey;
+                }
+                configuration.AddInMemoryCollection(settings);
             });
 
             builder.ConfigureTestServices(services =>
@@ -37,7 +58,7 @@ namespace ApiProjetos.Tests.Support
                 services.AddDbContext<PostgreDBSettings>(options => options.UseInMemoryDatabase(_databaseName));
 
                 services.RemoveAll<TimeProvider>();
-                services.AddSingleton<TimeProvider>(new FixedTimeProvider());
+                services.AddSingleton<TimeProvider>(Time);
             });
         }
 
@@ -46,6 +67,14 @@ namespace ApiProjetos.Tests.Support
             var client = CreateClient();
             client.DefaultRequestHeaders.Add("X-Api-Key", ApiKey);
             client.DefaultRequestHeaders.Add("X-Api-Signature", Sign(ApiKey, ApiSecret));
+            return client;
+        }
+
+        public HttpClient CreateAdminClient()
+        {
+            var client = CreateSignedClient();
+            var token = Services.GetRequiredService<AdminTokenService>().Issue("admin").AccessToken;
+            client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
             return client;
         }
 
