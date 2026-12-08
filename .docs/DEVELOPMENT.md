@@ -19,14 +19,15 @@ api-projects/                      # raiz do repositório (solução .NET ApiPro
 ├── .docs/
 ├── ApiProjetos/                   # projeto da API
 │   ├── Program.cs                 # DI, Swagger, CORS, middlewares, pipeline
-│   ├── Controllers/               # um controller por recurso: ProjectController, SkillController, ExperienceController
+│   ├── Controllers/               # um controller por recurso: ProjectController, SkillController, ExperienceController (e AuthController para o login)
 │   ├── Services/
 │   │   ├── Projects/              # ProjectService, ProjectInputDto, ProjectOutputDto
 │   │   ├── Skills/                # SkillService, SkillInputDto, SkillOutputDto
-│   │   └── Experiences/           # ExperienceService, ExperienceInputDto, ExperienceOutputDto
+│   │   ├── Experiences/           # ExperienceService, ExperienceInputDto, ExperienceOutputDto
+│   │   └── Auth/                  # AuthService (login e limite de tentativas), AdminTokenService (emite/valida token)
 │   ├── Domains/Entities/          # entidades EF Core: Project, Skill, Experience (e as de junção/filhas)
 │   ├── Models/PostgreDBSettings.cs  # DbContext
-│   ├── Middlewares/               # HmacValidationMiddleware
+│   ├── Middlewares/               # HmacValidationMiddleware, AdminTokenMiddleware
 │   ├── Migrations/                # migrations do EF Core
 │   └── appsettings*.json
 └── ApiProjetos.Tests/             # testes xUnit (criar ao escrever o primeiro teste)
@@ -35,7 +36,7 @@ api-projects/                      # raiz do repositório (solução .NET ApiPro
 ## Fluxo de uma requisição
 
 ```
-HTTP → HmacValidationMiddleware → Controller → Service → PostgreDBSettings (DbContext) → PostgreSQL
+HTTP → HmacValidationMiddleware → AdminTokenMiddleware (escritas) → Controller → Service → PostgreDBSettings (DbContext) → PostgreSQL
 ```
 
 | Peça | Responsabilidade | Não deve |
@@ -76,3 +77,5 @@ HTTP → HmacValidationMiddleware → Controller → Service → PostgreDBSettin
 
 - Segredos apenas em User Secrets ou variáveis de ambiente (ver `ARCHITECTURE.md`); nunca em `appsettings*.json`.
 - CORS restrito às origens do `my-website` em produção.
+- Escritas exigem o token do administrador (`AdminTokenMiddleware`, negação por padrão): uma rota nova com `POST`/`PUT`/`DELETE`/`PATCH` já nasce protegida; só `POST /auth/login` é exceção. Para testar escritas, use `ApiFactory.CreateAdminClient()` (HMAC + token); `CreateSignedClient()` envia só o HMAC. O relógio dos testes é `ApiFactory.Time` (`ManualTimeProvider`).
+- Nunca logue senha, token ou usuário informado no login.

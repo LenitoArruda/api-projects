@@ -6,7 +6,7 @@ Backend do site de portfólio profissional de **Lenito Arruda**, desenvolvedor w
 
 ## Quem consome
 
-A SPA `my-website`, que exibe os dados em inglês (padrão) ou português, conforme o idioma escolhido pelo visitante. O site só faz leituras (`GET`); criação, edição e exclusão são operações administrativas.
+A SPA `my-website`, que exibe os dados em inglês (padrão) ou português, conforme o idioma escolhido pelo visitante. O site público só faz leituras (`GET`); criação, edição e exclusão são operações administrativas, exclusivas do dono, e exigem login (ver regra 7).
 
 ## Domínios
 
@@ -26,3 +26,4 @@ Contato e, em Sobre mim, a biografia, a formação, os certificados e os idiomas
 4. **Seleção por id**: o frontend abre itens por `?skillId=` e `?projectId=`, portanto ids são estáveis e não devem ser reaproveitados.
 5. **Sem invenção**: a API não gera nem completa dados; retorna apenas o que está no banco.
 6. **Experiência ↔ habilidade**: relação muitos-para-muitos com ordem de exibição. Uma tecnologia só aparece numa experiência se já existir como habilidade; a API não cria habilidades a partir da experiência. Cargo e atividades têm sempre as duas versões de idioma; a empresa pode ter só o nome em inglês quando é igual nos dois idiomas (`companyBr` nulo).
+7. **Escrita só do administrador**: existe um único administrador (o dono). Ele entra com usuário e senha em `POST /auth/login` e recebe um token de 1 hora, sem renovação; todas as escritas (`POST`, `PUT`, `DELETE` de projetos, skills e experiências, e o uso da skill no projeto) exigem esse token além da assinatura HMAC, cuja chave é pública no site. O login aceita 10 tentativas por 15 minutos por origem; acima disso responde `429` até a janela liberar (o dono também pode ficar bloqueado por até 15 minutos). Credenciais e chave do token ficam só na configuração do servidor; sem elas ninguém consegue entrar. Não há cadastro de outros usuários, papéis nem recuperação de senha: perdeu a credencial, troca-se a configuração no servidor.

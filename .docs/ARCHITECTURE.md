@@ -36,6 +36,7 @@ PostgreSQL hospedado no Supabase. Esquema versionado exclusivamente por migratio
 | `Skills` | Habilidades |
 | `Projects` | Projetos |
 | `ProjectSkill` | Junção muitos-para-muitos entre projetos e habilidades (`ProjectsId`, `SkillsId`), mapeada pela entidade `ProjectSkill`; guarda o uso da skill no projeto (`Usage`, `UsageBr`) |
+| `LoginAttempts` | Tentativas de login do administrador (`OriginHash`, `AttemptedAt`): estado compartilhado do limite de tentativas; só guarda os últimos 15 minutos (podada a cada login) |
 | `Experiences` | Experiências profissionais (empresa, cargo, local, período; textos em inglês e português) |
 | `ExperienceActivities` | Atividades de cada experiência (`Description`, `DescriptionBr`, `Position`); excluídas junto com a experiência |
 | `ExperienceSkills` | Vínculo experiência–habilidade (`ExperienceId`, `SkillId`, `Position`); excluir a experiência ou a habilidade remove só o vínculo |
@@ -84,6 +85,27 @@ O segredo é lido da configuração em `ApiProjects:<valor do X-Api-Key>`.
 
 O frontend gera esses headers com as mesmas regras; qualquer mudança no algoritmo exige alteração coordenada no `my-website`.
 
+### Autenticação do administrador (token)
+
+Além do HMAC, **toda requisição que não seja `GET`/`HEAD`/`OPTIONS` exige um token de administrador**, com exceção do próprio login. A regra é aplicada por middleware (`AdminTokenMiddleware`, logo após o HMAC) com negação por padrão: `POST`/`PUT`/`DELETE` de `/projects`, `/skills`, `/experiences` e `PUT /projects/{projectId}/skills/{skillId}/usage` (e qualquer rota de escrita futura). Os `GET` seguem só com o HMAC.
+
+**Login**: `POST /auth/login` (também exige os headers HMAC).
+
+| Item | Valor |
+|---|---|
+| Corpo | `{ "username": "…", "password": "…" }` |
+| `200` | `{ "accessToken": "…", "tokenType": "Bearer", "expiresIn": 3600 }` |
+| `401` | `{ "message": "Credenciais inválidas" }`: mesma resposta para usuário inexistente, senha errada, corpo vazio e credenciais não configuradas no servidor |
+| `429` | `{ "message": "Muitas tentativas de login. Tente novamente mais tarde." }` com header `Retry-After` (segundos) |
+
+**Uso do token**: header `Authorization: Bearer <accessToken>` nas escritas. Sem token, token inválido, adulterado ou expirado: `401` `{ "message": "Não autorizado" }` com `WWW-Authenticate: Bearer`, e nada é alterado. O token vale 1 hora, não é renovado e não é revogado no servidor (sair da sessão é ação do cliente).
+
+**Formato do token**: `base64url(payload JSON { Sub, Iat, Exp }).base64url(HMAC-SHA256(payload, chave))`, assinado com `AdminAuth:TokenSigningKey` (mínimo de 32 caracteres; menor ou ausente = nenhum token é emitido nem aceito). Implementado em `AdminTokenService`, sem pacote adicional.
+
+**Limite de tentativas**: 10 por 15 minutos por origem (IP do cliente, lido de `X-Forwarded-For` com `ForwardLimit = 1`, ou seja, o valor acrescentado pelo proxy mais próximo). Toda tentativa conta, certa ou errada. A 11ª dentro da janela recebe `429`, mesmo com a senha correta, até a tentativa mais antiga sair da janela; tentativas bloqueadas não prorrogam o bloqueio. O estado fica na tabela `LoginAttempts` do PostgreSQL (a API escala a zero e abre várias instâncias, sem estado local), com a origem gravada apenas como hash SHA-256. Ver `adrs/0004-admin-auth-api.md`.
+
+**Logs**: falha de login, `429` e escrita negada são registradas (método, rota e prefixo do hash da origem), nunca senha, token ou o usuário informado.
+
 ### Endpoints
 
 Iguais para `/skills`, `/projects` e `/experiences`:
@@ -104,7 +126,7 @@ Rota adicional (escrita administrativa):
 
 Corpo: `{ "usage": "…", "usageBr": "…" }`. Cada campo tem até 500 caracteres (após remover espaços das pontas); vazio, `null` ou ausente grava `null` naquele idioma (apaga o uso). Os dois campos são gravados a cada chamada: para manter um idioma, reenvie o texto dele. O vínculo é criado ou removido apenas por `skillIds` em `POST`/`PUT /projects`.
 
-Erros `400` e `404` retornam `{ "message": "…" }` com mensagem em português; um `400` de validação não grava nada. O frontend consome apenas os `GET`.
+Erros `400` e `404` retornam `{ "message": "…" }` com mensagem em português; um `400` de validação não grava nada. O frontend público consome apenas os `GET`; as escritas exigem o token de administrador (seção acima) e `401` tem precedência sobre `400`/`404`.
 
 ### Modelos (JSON em camelCase)
 
@@ -200,15 +222,18 @@ Mudanças nesses modelos ou nas rotas são **breaking changes** para o `my-websi
 |---|---|
 | `ConnectionStrings:DefaultConnection` | Connection string do PostgreSQL |
 | `ApiProjects:<api-key>` | Segredo HMAC de cada API key autorizada |
+| `AdminAuth:Username` | Usuário do administrador. Ausente ou vazio: o login sempre recusa |
+| `AdminAuth:Password` | Senha do administrador. Ausente ou vazia: o login sempre recusa |
+| `AdminAuth:TokenSigningKey` | Chave que assina o token (aleatória, 32 caracteres ou mais). Ausente ou curta: o login recusa e nenhum token vale |
 | `PORT` | Porta em que o Kestrel escuta no container (`8080`) |
 | `ASPNETCORE_ENVIRONMENT` | `Production` na hospedagem; `Development` só localmente (habilita o Swagger) |
 
-Valores reais nunca vão para `appsettings*.json` versionados: use User Secrets em desenvolvimento (`dotnet user-secrets`) e variáveis de ambiente do projeto na Vercel em produção (`ConnectionStrings__DefaultConnection`, `ApiProjects__<api-key>`).
+Valores reais nunca vão para `appsettings*.json` versionados: use User Secrets em desenvolvimento (`dotnet user-secrets`) e variáveis de ambiente do projeto na Vercel em produção (`ConnectionStrings__DefaultConnection`, `ApiProjects__<api-key>`, `AdminAuth__Username`, `AdminAuth__Password`, `AdminAuth__TokenSigningKey`). Em desenvolvimento: `dotnet user-secrets set "AdminAuth:Username" "<valor>"` (idem para os outros dois); nunca em `appsettings*.json`.
 
 CORS deve permitir apenas as origens do `my-website` (produção e desenvolvimento local).
 
 ## Deploy (configurado)
 
 - `Dockerfile` na raiz: build multi-stage do .NET 8; o Kestrel escuta em `0.0.0.0:${PORT}` (padrão 8080).
-- Na Vercel: importar o repositório `api-projects` (preset *Container*, detectado pelo `Dockerfile`), definir `PORT=8080`, `ConnectionStrings__DefaultConnection` (pooler do Supabase, porta 6543, com `No Reset On Close=true`) e `ApiProjects__<api-key>`.
-- Antes do primeiro deploy: `dotnet ef database update` pela conexão direta (porta 5432) e `psql -f scripts/seed/002-skill-capabilities.sql`.
+- Na Vercel: importar o repositório `api-projects` (preset *Container*, detectado pelo `Dockerfile`), definir `PORT=8080`, `ConnectionStrings__DefaultConnection` (pooler do Supabase, porta 6543, com `No Reset On Close=true`), `ApiProjects__<api-key>`, `AdminAuth__Username`, `AdminAuth__Password` e `AdminAuth__TokenSigningKey`.
+- Antes do primeiro deploy: `dotnet ef database update` pela conexão direta (porta 5432; cria `LoginAttempts`) e `psql -f scripts/seed/002-skill-capabilities.sql`.
